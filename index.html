@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ভাগ্য চাকা</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #f0f0f0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+        .container {
+            background-color: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            text-align: center;
+            width: 90%;
+            max-width: 400px;
+        }
+        h1 {
+            color: #28a745;
+            margin-bottom: 10px;
+        }
+        #wheelCanvas {
+            border: 5px solid #ddd;
+            border-radius: 50%;
+            margin: 20px 0;
+        }
+        #spinButton {
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 18px;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        #spinButton:hover {
+            background-color: #c82333;
+        }
+        #result {
+            margin-top: 20px;
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+            min-height: 30px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>ভাগ্য চাকা</h1>
+        <p>অংশগ্রহণ করুন এবং জিতুন!</p>
+        <canvas id="wheelCanvas" width="300" height="300"></canvas>
+        <br>
+        <button id="spinButton">স্পিন করুন</button>
+        <div id="result"></div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('wheelCanvas');
+        const ctx = canvas.getContext('2d');
+        const spinButton = document.getElementById('spinButton');
+        const resultDiv = document.getElementById('result');
+
+        const prizes = ["5", "3", "2", "1", "10", "আবার চেষ্টা করুন"];
+        const colors = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7', '#DDA0DD'];
+        
+        let currentAngle = 0;
+        let isSpinning = false;
+
+        function drawWheel() {
+            const sliceAngle = (Math.PI * 2) / prizes.length;
+            
+            for (let i = 0; i < prizes.length; i++) {
+                // Draw slice
+                ctx.beginPath();
+                ctx.arc(150, 150, 140, currentAngle + (i * sliceAngle), currentAngle + ((i + 1) * sliceAngle));
+                ctx.lineTo(150, 150);
+                ctx.fillStyle = colors[i];
+                ctx.fill();
+                
+                // Draw text
+                ctx.save();
+                ctx.translate(150, 150);
+                ctx.rotate(currentAngle + (i * sliceAngle) + sliceAngle / 2);
+                ctx.textAlign = "center";
+                ctx.fillStyle = "white";
+                ctx.font = "bold 20px Arial";
+                ctx.fillText(prizes[i], 90, 5);
+                ctx.restore();
+            }
+        }
+
+        function spin() {
+            if (isSpinning) return;
+            isSpinning = true;
+            resultDiv.textContent = '';
+            spinButton.disabled = true;
+
+            const spinAngle = Math.random() * 1000 + 1000; // Random spin amount
+            const finalAngle = currentAngle + spinAngle;
+            
+            const duration = 3000; // 3 seconds
+            const startTime = Date.now();
+
+            function animate() {
+                const now = Date.now();
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                
+                // Easing function for smooth deceleration
+                const easeOut = 1 - Math.pow(1 - progress, 3);
+                
+                currentAngle = currentAngle + (spinAngle * easeOut / 60);
+                drawWheel();
+                
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                } else {
+                    isSpinning = false;
+                    spinButton.disabled = false;
+                    showResult(finalAngle);
+                }
+            }
+            animate();
+        }
+
+        function showResult(angle) {
+            const normalizedAngle = angle % (Math.PI * 2);
+            const sliceAngle = (Math.PI * 2) / prizes.length;
+            const winningIndex = Math.floor(((Math.PI * 2 - normalizedAngle + Math.PI / 2) % (Math.PI * 2)) / sliceAngle);
+            const winningPrize = prizes[winningIndex];
+
+            if (winningPrize === "আবার চেষ্টা করুন") {
+                resultDiv.textContent = "দুঃখিত! " + winningPrize;
+                resultDiv.style.color = "red";
+            } else {
+                resultDiv.textContent = "অভিনন্দন! আপনি জিতেছেন: " + winningPrize + " পয়েন্ট!";
+                resultDiv.style.color = "green";
+            }
+        }
+
+        spinButton.addEventListener('click', spin);
+        
+        // Initial draw
+        drawWheel();
+    </script>
+
+</body>
+</html>
